@@ -1,0 +1,69 @@
+# SiteWatch Agent
+
+[![CI](https://github.com/Mhmiah8/sitewatch-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Mhmiah8/sitewatch-agent/actions/workflows/ci.yml)
+
+An autonomous Python agent that watches websites for **popup degradation**: cookie walls, newsletter modals, paywalls, chat widgets and ad interstitials that creep in and cover more of the page over time.
+
+Every round it loads each site in a headless browser, finds the overlays, classifies them, compares the result with the site's own history, and raises an alert (optionally explained by an LLM) when things get worse.
+
+## How it works
+
+```
+watch list ──► Playwright scan ──► overlay finder ──► vector-search classifier ──► SQLite history
+                                                                                      │
+                        alert / webhook ◄── LLM or rule-based explanation ◄── baseline comparison
+```
+
+- **Detection (Playwright):** loads the page at 1280×800, waits for delayed popups, then finds visible dialogs (`role=dialog`, `aria-modal`, `<dialog open>`) and fixed/sticky overlays, recording how much of the viewport each covers. Sticky navigation bars are ignored.
+- **Classification (vector search):** popup text is embedded as TF-IDF vectors (word and character n-grams) and matched against 40 labelled examples by cosine similarity, k-nearest-neighbour vote. Categories: cookie consent, newsletter, paywall, chat widget, advert.
+- **Degradation analysis:** the baseline is the median of the previous 7 scans, so one noisy scan doesn't move it. Findings fire when coverage rises 10+ percentage points, a new popup type appears, the popup count jumps, or load time rises 50%+.
+- **LLM reasoning (optional):** with Anthropic credentials set, Claude reads the report and writes a short diagnosis with a likely cause and next step. Without credentials, or if the call fails, a rule-based summary is used, so the agent always runs.
+- **FastAPI service:** manage the watch list, trigger scans and read reports over HTTP.
+
+## Results
+
+`python evaluate.py` (also run in CI):
+
+| Check | Result |
+|---|---|
+| Fixture pages with known popups (clean page, sticky nav, hidden dialog, cookie banner, delayed newsletter modal, paywall, chat widget, full-screen ad, cookie + newsletter together) | **8/8** correct |
+| Classifier, leave-one-out accuracy over 40 labelled popup texts | **80%** |
+
+These are small, hand-built test sets, so treat them as a sanity check rather than a benchmark. The next step is a larger labelled set collected from real sites.
+
+## Usage
+
+```bash
+pip install -r requirements.txt
+python -m playwright install chromium
+
+# One-off scan of some sites
+python -m sitewatch.agent https://example.com https://news.example.org
+
+# Keep watching every hour and post alerts to a webhook
+python -m sitewatch.agent --interval 3600 --webhook https://hooks.slack.com/services/...
+
+# HTTP API
+uvicorn sitewatch.api:app --reload
+```
+
+| Endpoint | What it does |
+|---|---|
+| `POST /sites` `{"url": ...}` | add a site to the watch list |
+| `GET /sites` | list watched sites |
+| `POST /sites/{id}/scan` | scan now; returns popups, findings and summary |
+| `GET /sites/{id}/report` | latest vs baseline comparison |
+| `POST /classify` `{"text": ...}` | classify popup text and show nearest neighbours |
+
+For LLM explanations, sign in with `ant auth login` or set `ANTHROPIC_API_KEY`.
+
+## Tests
+
+```bash
+python -m pytest -v            # unit, API and headless-browser tests
+python -m pytest -m "not browser"   # skip the browser tests
+```
+
+## Licence
+
+MIT

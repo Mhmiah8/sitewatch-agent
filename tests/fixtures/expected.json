@@ -1,0 +1,10 @@
+{
+  "clean": [],
+  "cookie": ["cookie_consent"],
+  "newsletter_delayed": ["newsletter"],
+  "paywall": ["paywall"],
+  "chat": ["chat_widget"],
+  "interstitial": ["advert"],
+  "combo": ["cookie_consent", "newsletter"],
+  "hidden": []
+}
