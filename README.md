@@ -57,6 +57,8 @@ python -m sitewatch.agent --interval 3600 --webhook https://hooks.slack.com/serv
 uvicorn sitewatch.api:app --reload
 ```
 
+A [scheduled workflow](.github/workflows/daily-scan.yml) scans 40 FMHY sites every day and puts the popups found and the ranking in the run summary.
+
 | Endpoint | What it does |
 |---|---|
 | `POST /sites` `{"url": ...}` | add a site to the watch list |
