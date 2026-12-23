@@ -7,5 +7,6 @@
   "interstitial": ["advert"],
   "combo": ["cookie_consent", "newsletter"],
   "hidden": [],
-  "sidebar": []
+  "sidebar": [],
+  "pinned_parts": ["cookie_consent"]
 }

@@ -1,0 +1,15 @@
+<!doctype html>
+<title>Harmless pinned parts, plus one real banner</title>
+<style>
+  body { margin: 0; }
+  .bar { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: #ddd; z-index: 5; }
+  .layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+  .panel { position: sticky; top: 0; height: 400px; margin-top: 60px; background: #eef; }
+  .cookies { position: sticky; bottom: 0; height: 120px; background: #fff; }
+  .page { height: 2000px; }
+</style>
+<div class="bar">Example App</div>
+<div class="layer"></div>
+<div class="panel">Send your request and read the response here.</div>
+<div class="page">Content</div>
+<div class="cookies">We use cookies to improve your experience. <button>Accept all</button> <button>Reject</button></div>
