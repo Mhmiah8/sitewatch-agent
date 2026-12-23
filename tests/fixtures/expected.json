@@ -6,5 +6,7 @@
   "chat": ["chat_widget"],
   "interstitial": ["advert"],
   "combo": ["cookie_consent", "newsletter"],
-  "hidden": []
+  "hidden": [],
+  "sidebar": [],
+  "pinned_parts": ["cookie_consent"]
 }

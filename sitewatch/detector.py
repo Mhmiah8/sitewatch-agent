@@ -21,6 +21,27 @@ _FIND_OVERLAYS_JS = """
 () => {
   const vw = window.innerWidth, vh = window.innerHeight, area = vw * vh;
   const out = [];
+  const isFurniture = (el) => {
+    if (el.matches('nav, header, main, [role=navigation], [role=banner], [role=main]')) return true;
+    if (el.querySelector('nav, main, [role=navigation], [role=main]')) return true;
+    const links = [...el.querySelectorAll('a')];
+    const length = (node) => (node.innerText || '').replace(/\\s+/g, '').length;
+    const linked = links.reduce((n, a) => n + length(a), 0);
+    return links.length > 5 && linked > length(el) / 2;
+  };
+  // A sticky element that has not been pushed out of its normal place covers nothing.
+  const inNormalPlace = (el) => {
+    const before = el.getBoundingClientRect();
+    const position = el.style.getPropertyValue('position');
+    const priority = el.style.getPropertyPriority('position');
+    el.style.setProperty('position', 'static', 'important');
+    const after = el.getBoundingClientRect();
+    el.style.setProperty('position', position, priority);
+    return Math.abs(before.top - after.top) < 1 && Math.abs(before.left - after.left) < 1;
+  };
+  const isInvisible = (el, cs) =>
+    !(el.innerText || '').trim() && !el.querySelector('iframe, img, video, canvas, object')
+    && cs.backgroundImage === 'none' && /^(transparent|rgba\\(.*, 0\\))$/.test(cs.backgroundColor);
   const seen = new Set();
   for (const el of document.querySelectorAll('body *')) {
     const cs = getComputedStyle(el);
@@ -34,8 +55,13 @@ _FIND_OVERLAYS_JS = """
     const h = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
     const coverage = (w * h) / area;
     if (coverage < 0.02) continue;
-    // Skip normal site headers: thin bars pinned to the top with links.
-    if (!isDialog && r.top <= 0 && r.height < 90 && el.querySelectorAll('a').length > 3) continue;
+    // Skip normal site headers: thin bars pinned to the top with links or just a title.
+    if (!isDialog && r.top <= 0 && r.height < 90
+        && (el.querySelectorAll('a').length > 3 || (el.innerText || '').trim().length < 40)) continue;
+    // Skip page furniture pinned in place: menus, sidebars and app shells. Anything
+    // nested inside is still checked, so a banner within a pinned shell is found.
+    if (!isDialog && (isFurniture(el) || isInvisible(el, cs))) continue;
+    if (!isDialog && cs.position === 'sticky' && inNormalPlace(el)) continue;
     // Only keep the outermost overlay.
     let p = el.parentElement, nested = false;
     while (p) { if (seen.has(p)) { nested = true; break; } p = p.parentElement; }

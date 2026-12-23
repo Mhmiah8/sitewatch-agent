@@ -21,7 +21,7 @@ LISTS = ("developer-tools", "privacy")
 # Code hosts, social networks and app stores: their popups belong to the
 # platform, not to the project FMHY is linking to.
 SKIP_HOSTS = frozenset({
-    "github.com", "gitlab.com", "codeberg.org", "reddit.com", "fmhy.net", "rentry.co", "rentry.org",
+    "github.com", "githubusercontent.com", "gitlab.com", "codeberg.org", "reddit.com", "fmhy.net", "rentry.co", "rentry.org",
     "discord.gg", "discord.com", "t.me", "x.com", "twitter.com", "youtube.com", "google.com",
     "greasyfork.org", "addons.mozilla.org", "apps.apple.com", "microsoft.com",
 })
@@ -57,6 +57,8 @@ def _watchable(host: str) -> bool:
     except ValueError:
         pass
     parts = host.split(".")
+    if parts[-1] == "onion":  # only reachable through Tor
+        return False
     return not any(".".join(parts[i:]) in SKIP_HOSTS for i in range(len(parts)))
 
 

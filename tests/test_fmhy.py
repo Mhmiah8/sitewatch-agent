@@ -27,6 +27,8 @@ SAMPLE = """\
 
 * [Repo](https://github.com/a/b) - Code host
 * [Local](http://127.0.0.1/) / [Bare](http://localhost/)
+* [Raw](https://raw.githubusercontent.com/a/b.txt) / [Hidden](http://abc.onion/)
+* [Hidden](http://abc.onion/)
 * [Store](https://play.google.com/store) - App store
 * ⭐ **[Tool](https://tool.example)** - Tool
 """
