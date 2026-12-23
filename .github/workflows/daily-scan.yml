@@ -29,8 +29,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: sitewatch.db
-          key: scan-history-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: scan-history-
+          key: scan-history-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: scan-history-v2-
       - name: Scan
         run: python -m sitewatch.agent --fmhy --limit 40 --workers 4 > scan.json
       - name: Report
@@ -41,8 +41,10 @@ jobs:
           with_popups = [s for s in scans if s["scan"]["popups"]]
           print(f"Scanned {len(scans)} sites; {len(with_popups)} showed popups.\n")
           for s in with_popups:
-              kinds = ", ".join(sorted({p["category"] for p in s["scan"]["popups"]}))
-              print(f"- {s['site']['url']}: {s['scan']['total_coverage']:.0%} covered ({kinds})")
+              print(f"- {s['site']['url']}: {s['scan']['total_coverage']:.0%} covered")
+              for p in s["scan"]["popups"]:
+                  text = p["text"][:120].replace("`", "'")
+                  print(f"  - {p['category']}, {p['coverage']:.0%}, {p['tag']}: `{text or '(no text)'}`")
           print("\n## Popups getting worse\n")
           PY
           python -m sitewatch.agent --rank | tee -a "$GITHUB_STEP_SUMMARY"
@@ -50,7 +52,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: sitewatch.db
-          key: scan-history-${{ github.run_id }}-${{ github.run_attempt }}
+          key: scan-history-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         with:
           name: scan

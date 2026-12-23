@@ -16,10 +16,10 @@ watch list ──► Playwright scan ──► overlay finder ──► vector-s
                         alert / webhook ◄── LLM or rule-based explanation ◄── baseline comparison
 ```
 
-- **Detection (Playwright):** loads the page at 1280×800, waits for delayed popups, then finds visible dialogs (`role=dialog`, `aria-modal`, `<dialog open>`) and fixed/sticky overlays, recording how much of the viewport each covers. Sticky navigation bars are ignored.
+- **Detection (Playwright):** loads the page at 1280×800, waits for delayed popups, then finds visible dialogs (`role=dialog`, `aria-modal`, `<dialog open>`) and fixed/sticky overlays, recording how much of the viewport each covers. Pinned navigation, sidebars and app shells are ignored.
 - **Classification (vector search):** popup text is embedded as TF-IDF vectors (word and character n-grams) and matched against 40 labelled examples by cosine similarity, k-nearest-neighbour vote. Categories: cookie consent, newsletter, paywall, chat widget, advert.
 - **Degradation analysis:** the baseline is the median of the previous 7 scans, so one noisy scan doesn't move it. Findings fire when coverage rises 10+ percentage points, a new popup type appears, the popup count jumps, or load time rises 50%+.
-- **FMHY import:** reads the developer tools and privacy lists from FMHY's public markdown at run time (nothing is copied into this repo). It takes the main link of each entry, one per hostname, starred entries first, and skips code hosts, social links and app stores.
+- **FMHY import:** reads the developer tools and privacy lists from FMHY's public markdown at run time (nothing is copied into this repo). It takes the main link of each entry, one per hostname, starred entries first, and skips code hosts, social links, app stores and Tor-only addresses.
 - **Ranking:** compares the median of a site's first scans with the median of its latest ones (up to 3 each), so slow, lasting decline shows up even after the alert baseline has caught up. Pages that return an HTTP error are not recorded as scans.
 - **LLM reasoning (optional):** with Anthropic credentials set, Claude reads the report and writes a short diagnosis with a likely cause and next step. Without credentials, or if the call fails, a rule-based summary is used, so the agent always runs.
 - **FastAPI service:** manage the watch list, trigger scans and read reports over HTTP.
@@ -30,7 +30,7 @@ watch list ──► Playwright scan ──► overlay finder ──► vector-s
 
 | Check | Result |
 |---|---|
-| Fixture pages with known popups (clean page, sticky nav, hidden dialog, cookie banner, delayed newsletter modal, paywall, chat widget, full-screen ad, cookie + newsletter together) | **8/8** correct |
+| Fixture pages with known popups (clean page, sticky nav, pinned sidebar, hidden dialog, cookie banner, delayed newsletter modal, paywall, chat widget, full-screen ad, cookie + newsletter together) | **9/9** correct |
 | Classifier, leave-one-out accuracy over 40 labelled popup texts | **80%** |
 
 These are small, hand-built test sets, so treat them as a sanity check rather than a benchmark. The next step is a larger labelled set collected from real sites.
