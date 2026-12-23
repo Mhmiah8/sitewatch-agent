@@ -5,11 +5,12 @@ from __future__ import annotations
 import os
 
 from fastapi import Depends, FastAPI, HTTPException
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl
 
+from . import fmhy
 from .agent import SiteWatchAgent
 from .analysis import analyse
-from .classifier import PopupIndex
+from .ranking import rank
 from .store import Store
 
 app = FastAPI(title="SiteWatch", version="0.1.0")
@@ -24,6 +25,12 @@ def get_agent() -> SiteWatchAgent:
 
 class SiteIn(BaseModel):
     url: HttpUrl
+
+
+class FmhyIn(BaseModel):
+    lists: list[str] = list(fmhy.LISTS)
+    limit: int = Field(25, ge=1, le=1000)
+    starred_only: bool = False
 
 
 class ClassifyIn(BaseModel):
@@ -44,6 +51,21 @@ def add_site(body: SiteIn, agent: SiteWatchAgent = Depends(get_agent)) -> dict:
 @app.get("/sites")
 def list_sites(agent: SiteWatchAgent = Depends(get_agent)) -> list[dict]:
     return agent.store.sites()
+
+
+@app.post("/import/fmhy", status_code=201)
+def import_fmhy(body: FmhyIn, agent: SiteWatchAgent = Depends(get_agent)) -> list[dict]:
+    try:
+        return agent.import_fmhy(body.lists, body.limit, body.starred_only)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(502, f"could not download the FMHY lists: {exc}") from exc
+
+
+@app.get("/ranking")
+def ranking(limit: int = 20, agent: SiteWatchAgent = Depends(get_agent)) -> list[dict]:
+    return rank(agent.store)[:max(limit, 0)]
 
 
 @app.post("/sites/{site_id}/scan")
