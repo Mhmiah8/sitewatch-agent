@@ -1,0 +1,59 @@
+name: Daily FMHY scan
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: daily-scan
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      # Scan history lives in the cache; each run saves a new copy.
+      - name: Restore scan history
+        uses: actions/cache/restore@v4
+        with:
+          path: sitewatch.db
+          key: scan-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: scan-history-
+      - name: Scan
+        run: python -m sitewatch.agent --fmhy --limit 40 --workers 4 > scan.json
+      - name: Report
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          scans = json.load(open("scan.json"))
+          with_popups = [s for s in scans if s["scan"]["popups"]]
+          print(f"Scanned {len(scans)} sites; {len(with_popups)} showed popups.\n")
+          for s in with_popups:
+              kinds = ", ".join(sorted({p["category"] for p in s["scan"]["popups"]}))
+              print(f"- {s['site']['url']}: {s['scan']['total_coverage']:.0%} covered ({kinds})")
+          print("\n## Popups getting worse\n")
+          PY
+          python -m sitewatch.agent --rank | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save scan history
+        uses: actions/cache/save@v4
+        with:
+          path: sitewatch.db
+          key: scan-history-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scan
+          path: |
+            scan.json
+            sitewatch.db

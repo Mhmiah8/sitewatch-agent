@@ -11,7 +11,10 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS sites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     url TEXT NOT NULL UNIQUE,
-    added_at REAL NOT NULL
+    added_at REAL NOT NULL,
+    name TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT '',
+    section TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS scans (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -31,10 +34,16 @@ class Store:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.executescript(SCHEMA)
+        # Databases made before sites had a name, source and section.
+        have = {r["name"] for r in self.conn.execute("PRAGMA table_info(sites)")}
+        for col in ("name", "source", "section"):
+            if col not in have:
+                self.conn.execute(f"ALTER TABLE sites ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
 
-    def add_site(self, url: str) -> int:
+    def add_site(self, url: str, name: str = "", source: str = "", section: str = "") -> int:
         cur = self.conn.execute(
-            "INSERT OR IGNORE INTO sites(url, added_at) VALUES (?, ?)", (url, time.time())
+            "INSERT OR IGNORE INTO sites(url, added_at, name, source, section) VALUES (?, ?, ?, ?, ?)",
+            (url, time.time(), name, source, section),
         )
         self.conn.commit()
         if cur.lastrowid and cur.rowcount:
@@ -58,10 +67,10 @@ class Store:
         self.conn.commit()
         return cur.lastrowid
 
-    def history(self, site_id: int, limit: int = 50) -> list[dict]:
+    def history(self, site_id: int, limit: int | None = 50) -> list[dict]:
         rows = self.conn.execute(
             "SELECT * FROM scans WHERE site_id = ? ORDER BY scanned_at DESC, id DESC LIMIT ?",
-            (site_id, limit),
+            (site_id, -1 if limit is None else limit),
         ).fetchall()
         out = []
         for r in reversed(rows):

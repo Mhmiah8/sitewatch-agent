@@ -99,8 +99,11 @@ def scan(url: str, settle_ms: int = 1500, timeout_ms: int = 20000) -> ScanResult
         try:
             page = browser.new_page(viewport=VIEWPORT)
             start = time.perf_counter()
-            page.goto(url, wait_until="load", timeout=timeout_ms)
+            response = page.goto(url, wait_until="load", timeout=timeout_ms)
             load_ms = (time.perf_counter() - start) * 1000
+            # An error or bot-check page has no popups of its own; do not record it as a clean scan.
+            if response is not None and response.status >= 400:
+                raise RuntimeError(f"HTTP {response.status}")
             page.wait_for_timeout(settle_ms)
             raw = page.evaluate(_FIND_OVERLAYS_JS)
         finally:
