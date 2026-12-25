@@ -8,6 +8,8 @@ It can build its own watch list from [FMHY](https://fmhy.net), a community-run i
 
 Every round it loads each site in a headless browser, finds the overlays, classifies them, compares the result with the site's own history, and raises an alert (optionally explained by an LLM) when things get worse.
 
+It also comes as a [Chrome side panel](#browser-side-panel): press the icon on any page to find better alternatives to that site and see how much of it popups cover.
+
 ## How it works
 
 ```
@@ -71,10 +73,32 @@ A [scheduled workflow](.github/workflows/daily-scan.yml) scans 40 FMHY sites eve
 
 For LLM explanations, sign in with `ant auth login` or set `ANTHROPIC_API_KEY`.
 
+## Browser side panel
+
+The `extension/` folder is a Chrome extension (Chrome 116 or later) that puts SiteWatch next to the page you are on. It needs no server, account or API key.
+
+![The side panel on docker.com, listing alternatives](docs/side-panel.png)
+
+**Install:** open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `extension` folder. Pin the SiteWatch icon, then press it on any website.
+
+- **Find better alternatives** looks the site up in eight of FMHY's lists. Tools FMHY names as an alternative to it come first, then tools listed on the same line, then the most similar entries. If the site isn't listed, it matches the page's own title and description, and you can type what you need instead.
+- **Compare their popups** opens the first five in a small window, runs the detector on each and sorts the cleanest first.
+- **Check this page for popups** runs the agent's own detector and classifier in the page and compares the result with your earlier checks.
+- **Sites you have checked** shows which ones are getting worse, and can check them all again.
+
+Good to know:
+
+- By default it can only read a page after you press the icon there. Comparing and re-checking open other sites, so Chrome asks for access to all sites the first time.
+- Checks are saved in the browser and sent nowhere. The lists are downloaded from GitHub once a day.
+- It checks the page as you see it, so a cookie banner you have already accepted is not counted, and window size affects the share covered.
+- Entries about piracy, paywall or protection bypass, and adult content are left out by keyword.
+
+The detector and labelled examples in `extension/generated/` are copied from the Python code. After changing either, run `python -m sitewatch.build_extension`; a test fails if they differ.
+
 ## Tests
 
 ```bash
-python -m pytest -v            # unit, API and headless-browser tests
+python -m pytest -v            # unit, API, extension and headless-browser tests (Node.js for the extension)
 python -m pytest -m "not browser"   # skip the browser tests
 ```
 

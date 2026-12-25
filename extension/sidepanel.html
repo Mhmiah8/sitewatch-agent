@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SiteWatch</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <p class="label">You are on</p>
+    <h1 id="site">…</h1>
+  </header>
+
+  <section id="blocked" hidden>
+    <p id="blocked-text"></p>
+    <button id="allow" class="quiet">Allow on every site</button>
+  </section>
+
+  <div id="actions">
+    <button id="find" class="main">Find better alternatives</button>
+    <button id="check">Check this page for popups</button>
+  </div>
+  <p id="status" role="status" hidden></p>
+
+  <section id="check-result" hidden>
+    <h2>Popups on this page</h2>
+    <p id="verdict"></p>
+    <div class="cover" aria-hidden="true"><div id="cover-bar"></div></div>
+    <ul id="popups"></ul>
+    <ul id="findings"></ul>
+    <p id="saved" class="note"></p>
+  </section>
+
+  <section id="alternatives" hidden>
+    <h2>Alternatives</h2>
+    <p id="how" class="note"></p>
+    <form id="search">
+      <label for="query">What do you need?</label>
+      <div><input id="query" type="search" placeholder="note taking, photo editor…"><button>Search</button></div>
+    </form>
+    <ol id="results"></ol>
+    <button id="compare" hidden>Compare their popups</button>
+    <p id="compare-note" class="note" hidden>Opens the first 5 one by one in a small window, then closes it.</p>
+    <p class="elsewhere">Look further: <a id="alternativeto" target="_blank" rel="noreferrer">AlternativeTo</a>
+      <a id="web" target="_blank" rel="noreferrer">Web search</a></p>
+  </section>
+
+  <section id="history" hidden>
+    <h2>Sites you have checked</h2>
+    <ul id="sites"></ul>
+    <button id="recheck">Check them all again</button>
+  </section>
+
+  <footer class="note">Alternatives come from <a href="https://fmhy.net" target="_blank" rel="noreferrer">FMHY</a>'s
+    community lists. Your checks stay in this browser.</footer>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
